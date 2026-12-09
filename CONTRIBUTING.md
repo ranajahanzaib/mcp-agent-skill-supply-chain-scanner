@@ -1,46 +1,33 @@
-## Contributing
+# Contributing
 
-We welcome contributions of all kinds to improve this project! Here's how you can get involved:
+Contributions to AgentGuard are welcome. For changes that affect security decisions, include the threat being addressed, the evidence the implementation uses, and its known limitations.
 
-1. **Fork the Repository**: Start by forking the repository to your GitHub account.
+## Development setup
 
-2. **Clone Your Fork**: Clone the forked repository to your local machine:
+```sh
+git clone https://github.com/ranajahanzaib/mcp-agent-skill-supply-chain-scanner.git
+cd mcp-agent-skill-supply-chain-scanner
+pnpm install --frozen-lockfile
+cargo build --workspace --locked
+```
 
-   ```bash
-   git clone <repo_url>
-   cd repo_dir
-   ```
+The web dashboard requires Node.js 22 and pnpm 10. Rust commands use the stable toolchain.
 
-3. **Create a Branch**: Create a new branch for your feature or bug fix:
+## Before opening a pull request
 
-   ```bash
-   git checkout -b feature-name
-   ```
+Run the checks affected by the change:
 
-4. **Make Changes**: Make your changes to the codebase. Be sure to follow existing code style and conventions.
+```sh
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace --locked
+pnpm lint
+pnpm --filter agentguard-web typecheck
+pnpm build
+```
 
-5. **Commit Changes**: Commit your changes with a clear and descriptive message:
+Add tests for behavior changes. Keep synthetic security fixtures inert, use reserved `.invalid` domains, and do not add real credentials or functional malware. Describe compatibility changes, security implications, test results, and remaining limitations in the pull request.
 
-   ```bash
-   git commit -m "Add detailed description of the changes"
-   ```
+## Pull requests and issues
 
-6. **Push Changes**: Push your changes to your fork:
-
-   ```bash
-   git push origin feature-name
-   ```
-
-7. **Submit a Pull Request**: Open a pull request from your branch to the main repository's branch. Include a detailed description of your changes and the problem they solve.
-
-8. **Review and Feedback**: Participate in the review process. Make any requested changes, and your contribution will be merged!
-
-### Guidelines
-
-- Ensure your code follows the existing style and conventions.
-- Include tests for any new functionality or bug fixes.
-- Write clear, concise commit messages and pull request descriptions.
-
-### Issues
-
-Feel free to report bugs or suggest enhancements by creating an issue. Be sure to include detailed information about the problem and, if possible, steps to reproduce it.
+Open a pull request against `main`. Link related issues when available. Use the issue templates to report reproducible defects or propose changes. For suspected vulnerabilities, follow [SECURITY.md](.github/SECURITY.md) instead of opening a public issue.

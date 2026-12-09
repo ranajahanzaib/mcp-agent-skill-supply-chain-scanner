@@ -1,55 +1,109 @@
-# Project Title
+# AgentGuard
 
-[![GitHub license](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE) [![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-brightgreen.svg)](./CONTRIBUTING.md)
+**Trust nothing. Verify everything.**
 
-One-line description of what this project does and who it's for.
+AgentGuard provides deterministic local analysis and integrity tools for MCP and agent skill supply chains. It reports source-linked signals without executing scanned code. A clean scan means only that the configured checks found no matches; it is not a safety certification.
+
+![AgentGuard local web dashboard scanning synthetic skill fixtures](docs/screenshots/overview.png)
+
+## What it solves
+
+AI agent skills and MCP tool bundles often combine Markdown instructions, shell/Python scripts, and external network calls. Reviewing them by hand is error-prone, while executing untrusted artifacts to inspect them is unsafe. AgentGuard gives engineers and security reviewers a deterministic, offline-first workflow to:
+
+- Inspect skill metadata, local file references, and static risk signals without executing code.
+- Pin exact directory contents with SHA-256 snapshot digests (`agentguard.lock.v1`).
+- Gate artifacts against versioned JSON/YAML admission policies.
+- Sign and verify scan reports offline with Ed25519 keys.
 
 ## Features
 
-- Feature one
-- Feature two
-- Feature three
+- **Rust CLI (`agentguard`)**: Scans local files and directories, computes deterministic SHA-256 snapshot fingerprints, and emits human-readable or JSON reports.
+- **Six deterministic rules**: Pattern checks report the rule ID, severity, file path, line number, and trimmed evidence excerpt (`AG-SK-001` through `AG-SK-006`).
+- **Agent Skills parser**: `skill inspect` parses Agent Skills YAML frontmatter and checks local Markdown links; `skill scan` combines frontmatter inspection with static scanning.
+- **Policy engine**: Versioned JSON and YAML policies can be validated and evaluated against a fresh local scan. The default policy (`policies/default.json`) blocks high/critical findings, incomplete scans, and clean artifacts pending explicit approval.
+- **Snapshot lockfiles**: `pin` records an exact SHA-256 snapshot; `verify` detects any content drift.
+- **Ed25519 attestations**: `keygen`, `sign`, and `verify-signature` sign and verify scan reports offline. Signatures are user-managed and do not establish publisher identity or approval.
+- **Browser-local Next.js dashboard**: Scans selected local folders entirely in the browser using the Web Crypto API (`SHA-256`) and local storage. File contents never leave the device.
+- **Safe synthetic fixtures**: Included fixtures (`fixtures/clean-skill`, `fixtures/skill-exfiltration`) use inert strings and reserved `.invalid` destinations.
 
-## Getting Started
+## Showcase
 
-### Prerequisites
+### Web Dashboard
 
-List anything the user needs to have installed before they can use this project.
+The Next.js dashboard (`apps/web`) computes the exact same deterministic SHA-256 snapshot digest as the Rust CLI, displays open findings with expandable evidence excerpts, filters by severity, pins snapshots in browser local storage, and exports JSON scan reports.
 
-### Installation
+![AgentGuard web dashboard overview](docs/screenshots/overview.png)
 
-```bash
-# Clone the repository
-git clone https://github.com/username/repo-name.git
-cd repo-name
+### Rust CLI
 
-# Install dependencies
-# add your install command here
+The CLI (`crates/agentguard-cli`) runs deterministic scans, validates and evaluates policies, pins snapshot lockfiles, and verifies Ed25519 report signatures.
+
+![AgentGuard CLI scan, policy validation, lockfile verification, and signature check](docs/screenshots/cli-demo.png)
+
+## Quick start
+
+Prerequisites: Node.js 22+, pnpm 10+, and Rust 1.89+.
+
+### Web Dashboard
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-### Usage
+Open [http://localhost:3000](http://localhost:3000), select **Scan artifact**, and choose a local directory (for example `fixtures/skill-exfiltration`). The dashboard runs browser-local analysis and does not call a server API.
 
-```bash
-# Add your run command here
+### CLI
+
+```sh
+cargo run -p agentguard-cli -- --help
+cargo run -p agentguard-cli -- scan fixtures/skill-exfiltration --json
+cargo run -p agentguard-cli -- skill inspect fixtures/clean-skill/SKILL.md
+cargo run -p agentguard-cli -- skill scan fixtures/clean-skill --json
+cargo run -p agentguard-cli -- policy list
+cargo run -p agentguard-cli -- policy validate policies/default.json
+cargo run -p agentguard-cli -- policy evaluate fixtures/clean-skill --policy policies/default.json
+cargo run -p agentguard-cli -- pin fixtures/clean-skill --output /tmp/skill.lock.json
+cargo run -p agentguard-cli -- verify fixtures/clean-skill --lockfile /tmp/skill.lock.json
+cargo run -p agentguard-cli -- scan fixtures/clean-skill --json > /tmp/agentguard-report.json
+cargo run -p agentguard-cli -- keygen --private-key /tmp/agentguard-private.key --public-key /tmp/agentguard-public.key
+cargo run -p agentguard-cli -- sign /tmp/agentguard-report.json --key /tmp/agentguard-private.key --output /tmp/agentguard-attestation.json
+cargo run -p agentguard-cli -- verify-signature /tmp/agentguard-attestation.json --public-key /tmp/agentguard-public.key
 ```
 
-## Contributing
+Policy evaluation scans the artifact immediately before evaluating it. A `BLOCK` decision exits with status `1`. The default policy blocks clean artifacts until `allow_clean_artifacts` is explicitly enabled in a policy file.
 
-We'd love to accept your patches and contributions to this project. There are just a few guidelines you need to follow.
+## Documentation
 
-### [Code of Conduct](./CODE_OF_CONDUCT.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Scanner rules](docs/SCANNER_RULES.md)
+- [Artifact format](docs/ARTIFACT_FORMAT.md)
+- [Policy specification](docs/POLICY_SPEC.md)
+- [Agent Skills compatibility](docs/AGENT_SKILLS_COMPATIBILITY.md)
+- [Attestation specification](docs/ATTESTATION_SPEC.md)
+- [Threat model](docs/THREAT_MODEL.md)
+- [Limitations](docs/LIMITATIONS.md)
 
-This project follows the [Contributor Covenant](https://www.contributor-covenant.org/) as its Code of Conduct, and we expect all project participants to adhere to it. Kindly read the [full guide](./CODE_OF_CONDUCT.md) to understand what actions will not be tolerated.
+## Security boundaries
 
-### [Contributing Guide](./CONTRIBUTING.md)
+The Rust scanner reads regular files without executing them, does not follow symlinks, limits traversal depth to 16, scans at most 10,000 files, skips files larger than 2 MB, and caps included content at 100 MB. Skipped files are recorded as a coverage limitation. Findings are pattern matches and may be false positives or miss relevant behavior.
 
-Read our [contributing guide](./CONTRIBUTING.md) to learn about our development process, how to propose bug fixes and improvements, and how to build and test your changes to the project.
+The generic `scan` command analyzes text patterns. The `skill` commands additionally parse a subset of Agent Skills frontmatter and Markdown links; they do not parse script languages or inspect dependencies. AgentGuard does not currently discover remote MCP servers, provide a cloud registry, monitor changes, or enforce runtime admission. The dashboard has no server API. Browser pins are stored in local storage and are not tamper-resistant.
 
-### Issues
+Never provide credentials to an artifact being inspected. Full scope and current limitations are documented in [docs/LIMITATIONS.md](docs/LIMITATIONS.md) and [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
 
-Feel free to submit issues and enhancement requests. Use the template provided when creating an issue to ensure your request is clear and actionable.
+## Development
 
-See the open issues for a complete list of proposed features (and known issues).
+```sh
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace --locked
+pnpm lint
+pnpm --filter agentguard-web typecheck
+pnpm build
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidance.
 
 ## License & Custom Work
 
