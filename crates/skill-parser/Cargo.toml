@@ -1,0 +1,13 @@
+[package]
+name = "agentguard-skill-parser"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description.workspace = true
+
+[dependencies]
+pulldown-cmark = "0.13.6"
+serde.workspace = true
+serde_json.workspace = true
+serde-saphyr = { version = "3.0.0", default-features = false, features = ["deserialize"] }

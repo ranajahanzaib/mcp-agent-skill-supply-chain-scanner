@@ -1,0 +1,9 @@
+{
+  "schema_version": "agentguard.policy.v1",
+  "name": "AgentGuard Balanced",
+  "version": 1,
+  "description": "Block high and critical findings and fail closed when scan coverage is incomplete.",
+  "deny_severities": ["critical", "high"],
+  "require_complete_coverage": true,
+  "allow_clean_artifacts": false
+}
