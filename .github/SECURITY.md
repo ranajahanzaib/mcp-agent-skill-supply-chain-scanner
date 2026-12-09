@@ -4,6 +4,6 @@
 
 Please do not report security vulnerabilities through public GitHub issues.
 
-Instead, report them via GitHub's private [Security Advisories](../../security/advisories/new) feature. Include as much detail as possible: a description of the issue, steps to reproduce, and potential impact.
+Instead, use the repository's [private Security Advisories](https://github.com/ranajahanzaib/mcp-agent-skill-supply-chain-scanner/security/advisories/new) feature when private vulnerability reporting is enabled. Include a description, reproduction steps, affected versions, and potential impact. If private reporting is unavailable, contact the repository owner through the contact options on the [project owner's GitHub profile](https://github.com/ranajahanzaib). Do not include credentials or private user data in reports.
 
-You can expect an acknowledgment within 48 hours and a resolution timeline once the issue is confirmed.
+The maintainers will acknowledge reports as soon as practical and coordinate disclosure with the reporter. Response and resolution times depend on severity and maintainer availability.
