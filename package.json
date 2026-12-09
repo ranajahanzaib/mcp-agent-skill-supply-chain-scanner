@@ -1,0 +1,21 @@
+{
+  "name": "agentguard",
+  "description": "Local deterministic scanning and integrity tools for MCP and agent skill artifacts",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ranajahanzaib/mcp-agent-skill-supply-chain-scanner.git"
+  },
+  "engines": {
+    "node": ">=22",
+    "pnpm": ">=10"
+  },
+  "private": true,
+  "packageManager": "pnpm@10.6.3",
+  "scripts": {
+    "dev": "pnpm --filter agentguard-web dev",
+    "build": "pnpm --filter agentguard-web build",
+    "lint": "pnpm --filter agentguard-web lint",
+    "test": "cargo test --workspace"
+  }
+}
